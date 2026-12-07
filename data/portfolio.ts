@@ -52,7 +52,7 @@ export const personalInfo = {
   github: "MrHimanshu21L",
   linkedin: "mrhimanshu21l",
   twitter: "Himansh46042369",
-  instagram: "dark_devil_8io",
+  instagram: "mr.himanshu21l",
   profileImage: "/images/profile.jpg",
   resumeUrl: "/resume.pdf",
 };
