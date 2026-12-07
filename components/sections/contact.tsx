@@ -19,7 +19,11 @@ const initialForm = {
   botcheck: "",
 };
 
-const WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
+const RAW_WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
+const WEB3FORMS_KEY =
+  RAW_WEB3FORMS_KEY.match(
+    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+  )?.[0] ?? "";
 
 export function ContactSection() {
   const [form, setForm] = useState(initialForm);
