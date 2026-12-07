@@ -95,8 +95,8 @@ portfolio-next/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/MrHimanshu21L/himanshu-portfolio.git
-   cd himanshu-portfolio
+   git clone https://github.com/MrHimanshu21L/Mr.Himanshu-portfolio.git
+   cd Mr.Himanshu-portfolio
    ```
 
 2. **Install dependencies:**
