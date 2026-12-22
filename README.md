@@ -1,3 +1,9 @@
+<div align="center">
+  <img width="100%" src="./assets/hero-swarm.svg" alt="Himanshu Kumar Gupta — Animated 3D Multi-Agent Swarm Reactor Banner" />
+</div>
+
+<br />
+
 # Himanshu Kumar Gupta — AI & ML Portfolio
 
 <p align="left">
