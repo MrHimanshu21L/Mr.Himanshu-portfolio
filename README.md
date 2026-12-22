@@ -18,6 +18,14 @@ A modern, responsive personal portfolio built for **Himanshu Kumar Gupta** — C
 
 ---
 
+## Tech Stack & Languages
+
+<div align="center">
+  <img width="100%" src="./assets/skills-swarm.svg" alt="3D Holographic Glass Vault — Tech Stack & Languages" />
+</div>
+
+---
+
 ## Portfolio Sections
 
 | Section | Highlights |
