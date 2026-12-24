@@ -1,6 +1,5 @@
 "use client";
 
-import { m } from "framer-motion";
 import { Check, Copy, Loader2, Mail, MapPin, Send } from "lucide-react";
 import { FormEvent, useState } from "react";
 import {
@@ -10,6 +9,7 @@ import {
   FaInstagram,
 } from "react-icons/fa6";
 import { personalInfo } from "@/data/portfolio";
+import { Reveal } from "@/components/ui/reveal";
 
 const initialForm = {
   name: "",
@@ -132,15 +132,12 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="py-12 sm:py-16 lg:py-20 xl:py-24 bg-background-secondary/72 relative">
+    <section
+      id="contact"
+      className="py-12 sm:py-16 lg:py-20 xl:py-24 bg-background-secondary/72 relative"
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-10 sm:mb-16"
-        >
+        <Reveal className="text-center mb-10 sm:mb-16">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 font-[family-name:var(--font-sora)]">
             Let&apos;s Work Together
           </h2>
@@ -149,16 +146,10 @@ export function ContactSection() {
             Interested in research collaboration, projects, or opportunities? I would love to
             discuss how we can work together.
           </p>
-        </m.div>
+        </Reveal>
 
         <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
-          <m.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="glass-card p-5 sm:p-8 space-y-6 sm:space-y-8"
-          >
+          <Reveal direction="left" className="glass-card p-5 sm:p-8 space-y-6 sm:space-y-8">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
                 <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -227,106 +218,110 @@ export function ContactSection() {
               Prefer direct chat? Tap Email or connect on LinkedIn above — or submit the form to
               send an instant notification.
             </p>
-          </m.div>
+          </Reveal>
 
-          <m.form
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="glass-card p-5 sm:p-8 space-y-5 sm:space-y-6"
-            onSubmit={handleSubmit}
-          >
-            {/* Hidden Honeypot against automated bots */}
-            <input
-              type="text"
-              name="botcheck"
-              value={form.botcheck}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, botcheck: event.target.value }))
-              }
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              className="hidden"
-            />
-            <div>
-              <label htmlFor="contact-name" className="block text-sm font-medium mb-2">
-                Your Name
-              </label>
+          <Reveal direction="right">
+            <form
+              className="glass-card p-5 sm:p-8 space-y-5 sm:space-y-6 h-full"
+              onSubmit={handleSubmit}
+            >
+              {/* Hidden Honeypot against automated bots */}
               <input
-                id="contact-name"
                 type="text"
-                value={form.name}
-                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                placeholder="Enter your name"
-                className="w-full min-h-[48px] px-4 py-3 text-base bg-surface border border-border rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-primary transition-colors"
-                required
+                name="botcheck"
+                value={form.botcheck}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, botcheck: event.target.value }))
+                }
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
               />
-            </div>
+              <div>
+                <label htmlFor="contact-name" className="block text-sm font-medium mb-2">
+                  Your Name
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  value={form.name}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, name: event.target.value }))
+                  }
+                  placeholder="Enter your name"
+                  className="w-full min-h-[48px] px-4 py-3 text-base bg-surface border border-border rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-primary transition-colors"
+                  required
+                />
+              </div>
 
-            <div>
-              <label htmlFor="contact-email" className="block text-sm font-medium mb-2">
-                Email
-              </label>
-              <input
-                id="contact-email"
-                type="email"
-                value={form.email}
-                onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
-                placeholder="your@email.com"
-                className="w-full min-h-[48px] px-4 py-3 text-base bg-surface border border-border rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-primary transition-colors"
-                required
-              />
-            </div>
+              <div>
+                <label htmlFor="contact-email" className="block text-sm font-medium mb-2">
+                  Email
+                </label>
+                <input
+                  id="contact-email"
+                  type="email"
+                  value={form.email}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, email: event.target.value }))
+                  }
+                  placeholder="your@email.com"
+                  className="w-full min-h-[48px] px-4 py-3 text-base bg-surface border border-border rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-primary transition-colors"
+                  required
+                />
+              </div>
 
-            <div>
-              <label htmlFor="contact-message" className="block text-sm font-medium mb-2">
-                What do you want to talk about?
-              </label>
-              <textarea
-                id="contact-message"
-                value={form.message}
-                onChange={(event) => setForm((current) => ({ ...current, message: event.target.value }))}
-                placeholder="Research collaboration, projects, opportunities..."
-                rows={4}
-                className="w-full px-4 py-3 text-base bg-surface border border-border rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-primary transition-colors resize-none"
-                required
-              />
-            </div>
+              <div>
+                <label htmlFor="contact-message" className="block text-sm font-medium mb-2">
+                  What do you want to talk about?
+                </label>
+                <textarea
+                  id="contact-message"
+                  value={form.message}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, message: event.target.value }))
+                  }
+                  placeholder="Research collaboration, projects, opportunities..."
+                  rows={4}
+                  className="w-full px-4 py-3 text-base bg-surface border border-border rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-primary transition-colors resize-none"
+                  required
+                />
+              </div>
 
-            <div
-              className={`rounded-2xl border px-4 py-3 ${
-                statusType === "success"
-                  ? "border-success/40 bg-success/10 text-success"
-                  : statusType === "error"
-                    ? "border-error/40 bg-error/10 text-error"
-                    : "border-border bg-surface/60 text-foreground-secondary"
-              }`}
-            >
-              <p className="text-xs sm:text-sm" aria-live="polite">
-                {statusMessage}
-              </p>
-            </div>
+              <div
+                className={`rounded-2xl border px-4 py-3 ${
+                  statusType === "success"
+                    ? "border-success/40 bg-success/10 text-success"
+                    : statusType === "error"
+                      ? "border-error/40 bg-error/10 text-error"
+                      : "border-border bg-surface/60 text-foreground-secondary"
+                }`}
+              >
+                <p className="text-xs sm:text-sm" aria-live="polite">
+                  {statusMessage}
+                </p>
+              </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full min-h-[48px] px-6 py-3 bg-primary hover:bg-primary-light disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-all flex items-center justify-center gap-2 hover:scale-[1.02]"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Send Message
-                </>
-              )}
-            </button>
-          </m.form>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full min-h-[48px] px-6 py-3 bg-primary hover:bg-primary-light disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-all flex items-center justify-center gap-2 hover:scale-[1.02]"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Send Message
+                  </>
+                )}
+              </button>
+            </form>
+          </Reveal>
         </div>
       </div>
     </section>

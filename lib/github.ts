@@ -39,7 +39,7 @@ export async function fetchGitHubUser(): Promise<GitHubUser | null> {
         headers: {
           Accept: "application/vnd.github.v3+json",
         },
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(2500),
         next: { revalidate: 3600 }, // Cache for 1 hour
       }
     );
@@ -63,7 +63,7 @@ export async function fetchGitHubRepos(): Promise<GitHubRepo[]> {
         headers: {
           Accept: "application/vnd.github.v3+json",
         },
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(2500),
         next: { revalidate: 3600 }, // Cache for 1 hour
       }
     );

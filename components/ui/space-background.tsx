@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 interface FloatingMote {
   x: number;
   y: number;
-  z: number; // depth factor: 0.25 (far) to 1.0 (near)
+  z: number;
   radius: number;
   opacity: number;
   vx: number;
@@ -35,7 +35,7 @@ export function SpaceBackground() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d", { alpha: false });
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let animationId: number | null = null;
@@ -47,14 +47,10 @@ export function SpaceBackground() {
     let lastHeight = 0;
     let lastFrameTime = 0;
 
-    // Smoothed pointer parallax offset (-1 to 1)
     let targetPx = 0;
     let targetPy = 0;
     let px = 0;
     let py = 0;
-
-    const washCanvas = document.createElement("canvas");
-    const washCtx = washCanvas.getContext("2d");
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -63,83 +59,13 @@ export function SpaceBackground() {
       "(hover: hover) and (pointer: fine)"
     ).matches;
 
-    const renderWashLayer = () => {
-      if (!washCtx) return;
-
-      // Render smooth radial washes at half resolution (4x fewer pixels filled)
-      washCanvas.width = Math.max(1, Math.round(canvas.width * 0.5));
-      washCanvas.height = Math.max(1, Math.round(canvas.height * 0.5));
-
-      washCtx.fillStyle = isLight ? "#f4f7fb" : "#0b0e13";
-      washCtx.fillRect(0, 0, washCanvas.width, washCanvas.height);
-
-      // Royal cobalt ambient wash (top-left)
-      const g1 = washCtx.createRadialGradient(
-        washCanvas.width * 0.16,
-        washCanvas.height * 0.22,
-        0,
-        washCanvas.width * 0.16,
-        washCanvas.height * 0.22,
-        washCanvas.width * 0.56
-      );
-      g1.addColorStop(
-        0,
-        isLight ? "rgba(29, 78, 216, 0.10)" : "rgba(56, 189, 248, 0.16)"
-      );
-      g1.addColorStop(
-        0.55,
-        isLight ? "rgba(2, 132, 199, 0.04)" : "rgba(2, 132, 199, 0.05)"
-      );
-      g1.addColorStop(1, "transparent");
-      washCtx.fillStyle = g1;
-      washCtx.fillRect(0, 0, washCanvas.width, washCanvas.height);
-
-      // Ice teal studio fill (bottom-right)
-      const g2 = washCtx.createRadialGradient(
-        washCanvas.width * 0.84,
-        washCanvas.height * 0.78,
-        0,
-        washCanvas.width * 0.84,
-        washCanvas.height * 0.78,
-        washCanvas.width * 0.5
-      );
-      g2.addColorStop(
-        0,
-        isLight ? "rgba(13, 148, 136, 0.095)" : "rgba(14, 165, 233, 0.12)"
-      );
-      g2.addColorStop(
-        0.55,
-        isLight ? "rgba(2, 132, 199, 0.03)" : "rgba(34, 211, 238, 0.03)"
-      );
-      g2.addColorStop(1, "transparent");
-      washCtx.fillStyle = g2;
-      washCtx.fillRect(0, 0, washCanvas.width, washCanvas.height);
-
-      // Soft arctic sky zenith sheen (top-center)
-      const g3 = washCtx.createRadialGradient(
-        washCanvas.width * 0.58,
-        washCanvas.height * 0.08,
-        0,
-        washCanvas.width * 0.58,
-        washCanvas.height * 0.08,
-        washCanvas.width * 0.48
-      );
-      g3.addColorStop(
-        0,
-        isLight ? "rgba(255, 255, 255, 0.78)" : "rgba(148, 163, 184, 0.07)"
-      );
-      g3.addColorStop(1, "transparent");
-      washCtx.fillStyle = g3;
-      washCtx.fillRect(0, 0, washCanvas.width, washCanvas.height);
-    };
-
     const initScene = () => {
       const isMobile = canvas.width < 768;
       const palette = isLight
         ? ["29, 78, 216", "2, 132, 199", "13, 148, 136"]
         : ["56, 189, 248", "34, 211, 238", "148, 163, 184", "241, 245, 249"];
 
-      const moteCount = isMobile ? 18 : 36;
+      const moteCount = isMobile ? 14 : 28;
       motes = Array.from({ length: moteCount }, () => {
         const z = Math.random() * 0.75 + 0.25;
         return {
@@ -147,9 +73,9 @@ export function SpaceBackground() {
           y: Math.random() * canvas.height,
           z,
           radius: (Math.random() * 2.2 + 0.9) * z,
-          opacity: (Math.random() * 0.28 + 0.08) * (isLight ? 0.85 : 1),
-          vx: (Math.random() - 0.5) * 0.18 * z,
-          vy: (Math.random() - 0.5) * 0.14 * z - 0.05 * z,
+          opacity: (Math.random() * 0.26 + 0.08) * (isLight ? 0.85 : 1),
+          vx: (Math.random() - 0.5) * 0.22 * z,
+          vy: (Math.random() - 0.5) * 0.16 * z - 0.05 * z,
           phase: Math.random() * Math.PI * 2,
           color: palette[Math.floor(Math.random() * palette.length)],
         };
@@ -198,9 +124,9 @@ export function SpaceBackground() {
 
       lastWidth = nextWidth;
       lastHeight = nextHeight;
+      // Soft ambient canvas uses DPR 1 to slash GPU pixel fill rate 4x–9x
       canvas.width = nextWidth;
       canvas.height = nextHeight;
-      renderWashLayer();
       initScene();
     };
 
@@ -221,7 +147,6 @@ export function SpaceBackground() {
         ctx.lineWidth = 1.25;
         ctx.stroke();
 
-        // Inner offset ellipse for sculptural 3D depth
         ctx.beginPath();
         ctx.ellipse(
           0,
@@ -238,7 +163,6 @@ export function SpaceBackground() {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Subtle sphere node riding on the ellipse
         const nodeX = Math.cos(angle * 2) * orb.radius;
         const nodeY = Math.sin(angle * 2) * orb.radius * orb.tilt;
         ctx.beginPath();
@@ -270,7 +194,6 @@ export function SpaceBackground() {
           : Math.sin(time * 0.0012 + m.phase) * 0.25;
         const alpha = Math.max(0.04, m.opacity * (1 + pulse));
 
-        // Soft outer halo for near/larger dust motes
         if (m.radius > 1.7) {
           ctx.beginPath();
           ctx.arc(driftX, driftY, m.radius * 3.1, 0, Math.PI * 2);
@@ -286,22 +209,15 @@ export function SpaceBackground() {
     };
 
     const renderFrame = (time: number) => {
-      px += (targetPx - px) * 0.04;
-      py += (targetPy - py) * 0.04;
-
-      if (washCtx) {
-        ctx.drawImage(washCanvas, 0, 0, canvas.width, canvas.height);
-      } else {
-        ctx.fillStyle = isLight ? "#f4f7fb" : "#0b0e13";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
+      px += (targetPx - px) * 0.05;
+      py += (targetPy - py) * 0.05;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawDepthOrbs(time);
       drawMotes(time);
     };
 
     const animate = (time: number) => {
-      const minInterval = canvas.width < 768 ? 40 : 22;
+      const minInterval = canvas.width < 768 ? 50 : 33;
       if (time - lastFrameTime >= minInterval) {
         lastFrameTime = time;
         renderFrame(time);
@@ -328,7 +244,6 @@ export function SpaceBackground() {
       }
     };
 
-    // Defer canvas allocation & animation until browser is idle so FCP/LCP stay instant
     const initAndStart = () => {
       resize();
       renderFrame(0);
@@ -347,9 +262,9 @@ export function SpaceBackground() {
     };
 
     if (typeof idleWindow.requestIdleCallback === "function") {
-      idleHandle = idleWindow.requestIdleCallback(initAndStart, { timeout: 500 });
+      idleHandle = idleWindow.requestIdleCallback(initAndStart, { timeout: 600 });
     } else {
-      timerHandle = setTimeout(initAndStart, 80);
+      timerHandle = setTimeout(initAndStart, 120);
     }
 
     if (!prefersReducedMotion) {
@@ -367,9 +282,6 @@ export function SpaceBackground() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      const idleWindow = window as Window & {
-        cancelIdleCallback?: (handle: number) => void;
-      };
       if (idleHandle !== null && typeof idleWindow.cancelIdleCallback === "function") {
         idleWindow.cancelIdleCallback(idleHandle);
       }
@@ -383,10 +295,11 @@ export function SpaceBackground() {
   }, [isLight]);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none bg-background"
-    />
+      className="space-bg-washes fixed inset-0 z-0 pointer-events-none"
+    >
+      <canvas ref={canvasRef} className="w-full h-full block" />
+    </div>
   );
 }

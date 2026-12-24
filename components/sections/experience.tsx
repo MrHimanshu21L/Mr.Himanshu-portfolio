@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { m, AnimatePresence } from "framer-motion";
 import { Briefcase, GraduationCap, Calendar, MapPin, ChevronDown, ChevronUp } from "lucide-react";
 import { education, experience } from "@/data/portfolio";
+import { Reveal } from "@/components/ui/reveal";
 
 export function ExperienceSection() {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -12,30 +12,21 @@ export function ExperienceSection() {
   const currentExperience = experience[0];
 
   return (
-    <section id="experience" className="py-12 sm:py-16 lg:py-20 xl:py-24 bg-background-secondary/70 relative">
+    <section
+      id="experience"
+      className="py-12 sm:py-16 lg:py-20 xl:py-24 bg-background-secondary/70 relative"
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-10 sm:mb-16"
-        >
+        <Reveal className="text-center mb-10 sm:mb-16">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 font-[family-name:var(--font-sora)]">
             Education & Experience
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-primary to-secondary mx-auto rounded-full" />
-        </m.div>
+        </Reveal>
 
         {/* Timeline Card */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="glass-card overflow-hidden"
-        >
+        <Reveal className="glass-card overflow-hidden">
           {/* Overview Section */}
           <div className="p-5 sm:p-6 md:p-8 grid md:grid-cols-2 gap-6 md:gap-8">
             {/* Latest Internship */}
@@ -116,7 +107,7 @@ export function ExperienceSection() {
           {/* Toggle Button */}
           <button
             type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
+            onClick={() => setIsExpanded((prev) => !prev)}
             aria-expanded={isExpanded}
             className="w-full min-h-[48px] px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-foreground-secondary hover:text-foreground hover:bg-surface-hover transition-all"
           >
@@ -128,82 +119,74 @@ export function ExperienceSection() {
             )}
           </button>
 
-          {/* Expanded Content */}
-          <AnimatePresence>
-            {isExpanded && (
-              <m.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="overflow-hidden"
-              >
-                <div className="p-5 sm:p-6 md:p-8 border-t border-border grid md:grid-cols-2 gap-6 md:gap-8">
-                  {/* Work Experience */}
-                  <div>
-                    <h3 className="text-lg font-bold mb-5 sm:mb-6 font-[family-name:var(--font-sora)]">
-                      Work Experience
-                    </h3>
-                    <div className="space-y-6">
-                      {experience.map((exp, index) => (
-                        <div key={index} className="relative pl-4 sm:pl-6 border-l-2 border-border">
-                          <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-primary" />
-                          <h4 className="font-semibold text-foreground">{exp.title}</h4>
-                          <p className="text-sm text-foreground-secondary mb-1">{exp.company}</p>
-                          <div className="flex flex-wrap gap-2 text-xs text-foreground-muted mb-2">
-                            <span>{exp.period}</span>
-                            <span>{exp.location}</span>
-                            <span className="px-2 py-0.5 bg-surface rounded-md">{exp.badge}</span>
-                          </div>
-                          <ul className="space-y-1">
-                            {exp.highlights.map((highlight, i) => (
-                              <li key={i} className="text-sm text-foreground-secondary">
-                                • {highlight}
-                              </li>
-                            ))}
-                          </ul>
+          {/* Pure CSS Accordion */}
+          <div className="accordion-content" data-open={isExpanded}>
+            <div className="accordion-inner">
+              <div className="p-5 sm:p-6 md:p-8 border-t border-border grid md:grid-cols-2 gap-6 md:gap-8">
+                {/* Work Experience */}
+                <div>
+                  <h3 className="text-lg font-bold mb-5 sm:mb-6 font-[family-name:var(--font-sora)]">
+                    Work Experience
+                  </h3>
+                  <div className="space-y-6">
+                    {experience.map((exp, index) => (
+                      <div key={index} className="relative pl-4 sm:pl-6 border-l-2 border-border">
+                        <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-primary" />
+                        <h4 className="font-semibold text-foreground">{exp.title}</h4>
+                        <p className="text-sm text-foreground-secondary mb-1">{exp.company}</p>
+                        <div className="flex flex-wrap gap-2 text-xs text-foreground-muted mb-2">
+                          <span>{exp.period}</span>
+                          <span>{exp.location}</span>
+                          <span className="px-2 py-0.5 bg-surface rounded-md">{exp.badge}</span>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Education History */}
-                  <div>
-                    <h3 className="text-lg font-bold mb-5 sm:mb-6 font-[family-name:var(--font-sora)]">
-                      Education History
-                    </h3>
-                    <div className="space-y-6">
-                      {education.map((edu, index) => (
-                        <div key={index} className="relative pl-4 sm:pl-6 border-l-2 border-border">
-                          <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-secondary" />
-                          <h4 className="font-semibold text-foreground">{edu.degree}</h4>
-                          <p className="text-sm text-foreground-secondary mb-1">{edu.institution}</p>
-                          <div className="flex flex-wrap gap-2 text-xs text-foreground-muted mb-2">
-                            <span>{edu.period}</span>
-                            <span>{edu.location}</span>
-                          </div>
-                          <p className="text-sm mb-2">
-                            {edu.scoreType}:{" "}
-                            <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-md text-xs font-medium">
-                              {edu.score}
-                            </span>
-                          </p>
-                          <ul className="space-y-1">
-                            {edu.highlights.map((highlight, i) => (
-                              <li key={i} className="text-sm text-foreground-secondary">
-                                • {highlight}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
+                        <ul className="space-y-1">
+                          {exp.highlights.map((highlight, i) => (
+                            <li key={i} className="text-sm text-foreground-secondary">
+                              • {highlight}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </m.div>
-            )}
-          </AnimatePresence>
-        </m.div>
+
+                {/* Education History */}
+                <div>
+                  <h3 className="text-lg font-bold mb-5 sm:mb-6 font-[family-name:var(--font-sora)]">
+                    Education History
+                  </h3>
+                  <div className="space-y-6">
+                    {education.map((edu, index) => (
+                      <div key={index} className="relative pl-4 sm:pl-6 border-l-2 border-border">
+                        <div className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-secondary" />
+                        <h4 className="font-semibold text-foreground">{edu.degree}</h4>
+                        <p className="text-sm text-foreground-secondary mb-1">{edu.institution}</p>
+                        <div className="flex flex-wrap gap-2 text-xs text-foreground-muted mb-2">
+                          <span>{edu.period}</span>
+                          <span>{edu.location}</span>
+                        </div>
+                        <p className="text-sm mb-2">
+                          {edu.scoreType}:{" "}
+                          <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-md text-xs font-medium">
+                            {edu.score}
+                          </span>
+                        </p>
+                        <ul className="space-y-1">
+                          {edu.highlights.map((highlight, i) => (
+                            <li key={i} className="text-sm text-foreground-secondary">
+                              • {highlight}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

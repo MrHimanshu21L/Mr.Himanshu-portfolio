@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { m } from "framer-motion";
 import { FolderOpen, Award, GraduationCap, Brain } from "lucide-react";
 import Image from "next/image";
 import { TiltCard3D } from "@/components/ui/tilt-card-3d";
+import { Reveal } from "@/components/ui/reveal";
 import { aboutContent, metrics, allSkills, skills, personalInfo } from "@/data/portfolio";
 
 type SkillTab = "all" | "mlAi" | "languages" | "web" | "tools";
@@ -22,25 +22,6 @@ const iconMap = {
   Award,
   GraduationCap,
   Brain,
-};
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5 },
-  },
 };
 
 const parsedParagraphs = aboutContent.paragraphs.map((paragraph) => {
@@ -63,59 +44,42 @@ export function AboutSection() {
     activeSkillTab === "all" ? allSkills : skills[activeSkillTab];
 
   return (
-    <section id="about" className="py-12 sm:py-16 lg:py-20 xl:py-24 bg-background/70 relative overflow-hidden">
+    <section
+      id="about"
+      className="py-12 sm:py-16 lg:py-20 xl:py-24 bg-background/70 relative overflow-hidden"
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-10 sm:mb-16"
-        >
+        <Reveal className="text-center mb-10 sm:mb-16">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 font-[family-name:var(--font-sora)]">
             About Me
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-primary to-secondary mx-auto rounded-full" />
-        </m.div>
+        </Reveal>
 
         {/* Content Grid */}
         <div className="grid lg:grid-cols-3 gap-8 lg:gap-12 mb-10 sm:mb-16">
           {/* About Copy */}
-          <m.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="lg:col-span-2 space-y-4 sm:space-y-6"
-          >
+          <div className="lg:col-span-2 space-y-4 sm:space-y-6">
             {parsedParagraphs.map((parts, index) => (
-              <m.p
-                key={index}
-                variants={itemVariants}
-                className="text-foreground-secondary leading-relaxed text-base sm:text-lg"
-              >
-                {parts.map((part, i) =>
-                  part.bold ? (
-                    <span key={i} className="text-foreground font-semibold">
-                      {part.text}
-                    </span>
-                  ) : (
-                    part.text
-                  )
-                )}
-              </m.p>
+              <Reveal key={index} delay={index * 60}>
+                <p className="text-foreground-secondary leading-relaxed text-base sm:text-lg">
+                  {parts.map((part, i) =>
+                    part.bold ? (
+                      <span key={i} className="text-foreground font-semibold">
+                        {part.text}
+                      </span>
+                    ) : (
+                      part.text
+                    )
+                  )}
+                </p>
+              </Reveal>
             ))}
-          </m.div>
+          </div>
 
           {/* Profile Image */}
-          <m.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="relative hidden lg:block"
-          >
+          <Reveal direction="scale" className="relative hidden lg:block">
             <TiltCard3D maxTilt={6} className="rounded-[var(--radius-lg)]">
               <div className="glass-card p-6 glow-secondary">
                 <div className="relative w-full aspect-square rounded-xl overflow-hidden">
@@ -123,7 +87,7 @@ export function AboutSection() {
                     src={personalInfo.profileImage}
                     alt={personalInfo.name}
                     fill
-                    quality={80}
+                    quality={75}
                     loading="lazy"
                     sizes="(max-width: 1279px) 280px, 360px"
                     className="object-cover object-center"
@@ -131,25 +95,18 @@ export function AboutSection() {
                 </div>
               </div>
             </TiltCard3D>
-          </m.div>
+          </Reveal>
         </div>
 
         {/* Metrics Grid */}
-        <m.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-10 sm:mb-14 lg:mb-16"
-        >
-          {metrics.map((metric) => {
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-10 sm:mb-14 lg:mb-16">
+          {metrics.map((metric, index) => {
             const Icon = iconMap[metric.icon as keyof typeof iconMap];
             return (
-              <m.div
+              <Reveal
                 key={metric.label}
-                variants={itemVariants}
-                whileHover={{ scale: 1.05, y: -5 }}
-                className="glass-card p-4 sm:p-6 text-center group cursor-default"
+                delay={index * 50}
+                className="glass-card p-4 sm:p-6 text-center group cursor-default transition-transform duration-200 hover:scale-[1.03] hover:-translate-y-1"
               >
                 <div className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-3 sm:mb-4 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                   <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
@@ -158,19 +115,13 @@ export function AboutSection() {
                   {metric.value}
                 </p>
                 <p className="text-xs sm:text-sm text-foreground-muted">{metric.label}</p>
-              </m.div>
+              </Reveal>
             );
           })}
-        </m.div>
+        </div>
 
         {/* Skills Panel */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="glass-card p-5 sm:p-8"
-        >
+        <Reveal className="glass-card p-5 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5 sm:mb-6">
             <h3 className="text-lg sm:text-xl font-bold font-[family-name:var(--font-sora)]">
               Technical Skills
@@ -204,19 +155,16 @@ export function AboutSection() {
 
           <div className="flex flex-wrap gap-2 sm:gap-3">
             {displayedSkills.map((skill, index) => (
-              <m.span
+              <span
                 key={`${activeSkillTab}-${skill}`}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.2, delay: Math.min(index * 0.015, 0.25) }}
-                whileHover={{ scale: 1.06 }}
-                className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-surface border border-border text-xs sm:text-sm font-medium text-foreground-secondary hover:text-primary hover:border-primary transition-all cursor-default"
+                style={{ animationDelay: `${Math.min(index * 12, 200)}ms` }}
+                className="animate-chip-pop px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-surface border border-border text-xs sm:text-sm font-medium text-foreground-secondary hover:text-primary hover:border-primary hover:scale-105 transition-all cursor-default"
               >
                 {skill}
-              </m.span>
+              </span>
             ))}
           </div>
-        </m.div>
+        </Reveal>
       </div>
     </section>
   );

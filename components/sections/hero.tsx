@@ -1,8 +1,7 @@
 "use client";
 
-import { AnimatePresence, m } from "framer-motion";
-import { useEffect, useState } from "react";
-import { ArrowDown, Download, ExternalLink, Eye, FileText, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowDown, Download, ExternalLink, Eye, FileText, Loader2, X } from "lucide-react";
 import {
   FaGithub,
   FaLinkedin,
@@ -21,6 +20,46 @@ import { education, experience, personalInfo } from "@/data/portfolio";
 
 export function HeroSection() {
   const [showResumeModal, setShowResumeModal] = useState(false);
+  const [shouldMountPdf, setShouldMountPdf] = useState(false);
+  const [pdfLoaded, setPdfLoaded] = useState(false);
+
+  const warmResume = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      setShouldMountPdf(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(min-width: 768px)").matches) return;
+
+    // Quietly pre-warm the desktop PDF viewer during browser idle time so tapping Resume is instant
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    const startWarm = () => setShouldMountPdf(true);
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      idleId = idleWindow.requestIdleCallback(startWarm, { timeout: 2500 });
+    } else {
+      timerId = setTimeout(startWarm, 1500);
+    }
+
+    return () => {
+      if (idleId !== null && typeof idleWindow.cancelIdleCallback === "function") {
+        idleWindow.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) clearTimeout(timerId);
+    };
+  }, []);
 
   useEffect(() => {
     if (!showResumeModal) return;
@@ -125,13 +164,8 @@ export function HeroSection() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 relative z-10">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 xl:gap-16 items-center lg:min-h-[100dvh] pt-20 pb-12 sm:pt-24 sm:pb-16 lg:py-20 xl:py-24">
           {/* LEFT SIDE */}
-          <m.div
-            initial={{ opacity: 1, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className="text-left"
-          >
-            {/* Mobile & Tablet Inline Header: Avatar before Name */}
+          <div className="text-left">
+            {/* Mobile & Tablet Inline Header: Avatar before Name (matches desktop sizes/quality so browser fetches once) */}
             <div className="flex items-center gap-3.5 sm:gap-5 mb-4 sm:mb-5 lg:block lg:mb-0">
               <div className="relative shrink-0 w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full lg:hidden shadow-[0_16px_32px_-12px_rgba(29,78,216,0.30)]">
                 <div className="absolute inset-[-4px] rounded-full border border-primary/25" />
@@ -144,9 +178,9 @@ export function HeroSection() {
                     alt={personalInfo.name}
                     fill
                     quality={85}
-                    sizes="(max-width: 639px) 80px, (max-width: 767px) 96px, 112px"
+                    sizes="(max-width: 1023px) 112px, 356px"
                     className="object-cover object-center"
-                    priority
+                    loading="eager"
                     fetchPriority="high"
                   />
                 </div>
@@ -202,7 +236,12 @@ export function HeroSection() {
 
               <button
                 type="button"
-                onClick={() => setShowResumeModal(true)}
+                onClick={() => {
+                  warmResume();
+                  setShowResumeModal(true);
+                }}
+                onPointerEnter={warmResume}
+                onFocus={warmResume}
                 aria-haspopup="dialog"
                 className="px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 min-h-[44px] glass-card hover:border-primary rounded-xl font-medium flex items-center justify-center gap-2 transition-all hover:scale-105 text-sm sm:text-base"
               >
@@ -275,135 +314,135 @@ export function HeroSection() {
                 </a>
               ))}
             </div>
-          </m.div>
+          </div>
 
           {/* RIGHT SIDE (Laptop / Desktop Interactive 3D Stage) */}
-          <m.div
-            initial={{ opacity: 1, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="relative hidden lg:flex justify-end px-4 xl:px-0"
-          >
+          <div className="relative hidden lg:flex justify-end px-4 xl:px-0">
             <Hero3DStage
               imageSrc={personalInfo.profileImage}
               imageAlt={personalInfo.name}
             />
-          </m.div>
+          </div>
         </div>
       </div>
 
       {/* Scroll */}
-      <m.a
+      <a
         href="#about"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
         aria-label="Scroll to About section"
         className="hidden lg:flex absolute bottom-8 left-1/2 -translate-x-1/2 p-3 rounded-full border border-border hover:border-primary hover:text-primary transition-all animate-bounce"
       >
         <ArrowDown className="w-5 h-5" />
-      </m.a>
+      </a>
 
-      {/* Resume Preview Modal */}
-      <AnimatePresence>
-        {showResumeModal && (
-          <m.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="preview-overlay"
-            onClick={() => setShowResumeModal(false)}
+      {/* Resume Preview Modal (kept mounted once warmed so PDF opens instantaneously) */}
+      {(showResumeModal || shouldMountPdf) && (
+        <div
+          aria-hidden={!showResumeModal}
+          inert={!showResumeModal}
+          className={`preview-overlay transition-opacity duration-150 ${
+            showResumeModal
+              ? "opacity-100 pointer-events-auto visible"
+              : "opacity-0 pointer-events-none invisible"
+          }`}
+          onClick={() => setShowResumeModal(false)}
+        >
+          <div
+            className={`preview-panel transition-transform duration-150 ${
+              showResumeModal ? "translate-y-0 scale-100" : "translate-y-3 scale-[0.98]"
+            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="resume-preview-title"
+            onClick={(event) => event.stopPropagation()}
           >
-            <m.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              className="preview-panel"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="resume-preview-title"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3 mb-4 sm:mb-5">
-                <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-[0.18em] text-foreground-muted mb-1">
-                    Curriculum Vitae
-                  </p>
-                  <h3
-                    id="resume-preview-title"
-                    className="text-lg sm:text-2xl font-bold font-[family-name:var(--font-sora)]"
-                  >
-                    {personalInfo.name} — Resume
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowResumeModal(false)}
-                  aria-label="Close resume preview"
-                  className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-surface hover:bg-surface-hover border border-border hover:border-primary text-foreground-secondary hover:text-foreground transition-all"
+            <div className="flex items-start justify-between gap-3 mb-4 sm:mb-5">
+              <div className="min-w-0">
+                <p className="text-xs uppercase tracking-[0.18em] text-foreground-muted mb-1">
+                  Curriculum Vitae
+                </p>
+                <h3
+                  id="resume-preview-title"
+                  className="text-lg sm:text-2xl font-bold font-[family-name:var(--font-sora)]"
                 >
-                  <X className="w-5 h-5" />
-                </button>
+                  {personalInfo.name} — Resume
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowResumeModal(false)}
+                aria-label="Close resume preview"
+                className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-surface hover:bg-surface-hover border border-border hover:border-primary text-foreground-secondary hover:text-foreground transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-              {/* Desktop Embedded PDF Viewer */}
-              <div className="preview-surface mb-4 sm:mb-5 hidden md:block">
+            {/* Desktop Embedded PDF Viewer (pre-warmed on idle/hover + cached across opens) */}
+            <div className="preview-surface relative mb-4 sm:mb-5 hidden md:block">
+              {!pdfLoaded && (
+                <div className="absolute inset-2 z-10 rounded-xl bg-background/95 flex flex-col items-center justify-center gap-2 text-foreground-secondary">
+                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  <p className="text-xs sm:text-sm">Loading PDF preview...</p>
+                </div>
+              )}
+              {shouldMountPdf && (
                 <iframe
                   src={`${personalInfo.resumeUrl}#toolbar=0&navpanes=0`}
                   title={`${personalInfo.name} Resume`}
+                  onLoad={() => setPdfLoaded(true)}
                   className="preview-frame"
                 />
-              </div>
+              )}
+            </div>
 
-              {/* Mobile Resume Snapshot Card */}
-              <div className="md:hidden rounded-2xl border border-border bg-surface/60 p-4 mb-4 space-y-3 text-sm">
-                <div>
-                  <p className="font-semibold text-foreground">{education[0].degree}</p>
-                  <p className="text-xs text-foreground-secondary">
-                    {education[0].institution} • CGPA {education[0].score}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1.5">
-                    Internships
-                  </p>
-                  <ul className="space-y-1 text-xs text-foreground-secondary">
-                    {experience.slice(0, 3).map((item) => (
-                      <li key={item.title}>
-                        • <span className="text-foreground font-medium">{item.title}</span> — {item.company} ({item.badge})
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <p className="text-xs text-foreground-muted">
-                  Tap &ldquo;Download PDF&rdquo; or &ldquo;Open in New Tab&rdquo; to view the full formatted resume on mobile.
+            {/* Mobile Resume Snapshot Card */}
+            <div className="md:hidden rounded-2xl border border-border bg-surface/60 p-4 mb-4 space-y-3 text-sm">
+              <div>
+                <p className="font-semibold text-foreground">{education[0].degree}</p>
+                <p className="text-xs text-foreground-secondary">
+                  {education[0].institution} • CGPA {education[0].score}
                 </p>
               </div>
-
-              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                <a
-                  href={personalInfo.resumeUrl}
-                  download
-                  className="flex-1 px-5 py-3 min-h-[44px] rounded-xl bg-primary hover:bg-primary-light text-white font-medium transition-all flex items-center justify-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Download PDF
-                </a>
-                <a
-                  href={personalInfo.resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 px-5 py-3 min-h-[44px] rounded-xl bg-surface hover:bg-surface-hover border border-border hover:border-primary text-foreground-secondary hover:text-foreground font-medium transition-all flex items-center justify-center gap-2"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Open in New Tab
-                </a>
+              <div>
+                <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1.5">
+                  Internships
+                </p>
+                <ul className="space-y-1 text-xs text-foreground-secondary">
+                  {experience.slice(0, 3).map((item) => (
+                    <li key={item.title}>
+                      • <span className="text-foreground font-medium">{item.title}</span> — {item.company} ({item.badge})
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </m.div>
-          </m.div>
-        )}
-      </AnimatePresence>
+              <p className="text-xs text-foreground-muted">
+                Tap &ldquo;Download PDF&rdquo; or &ldquo;Open in New Tab&rdquo; to view the full formatted resume on mobile.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+              <a
+                href={personalInfo.resumeUrl}
+                download
+                className="flex-1 px-5 py-3 min-h-[44px] rounded-xl bg-primary hover:bg-primary-light text-white font-medium transition-all flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Download PDF
+              </a>
+              <a
+                href={personalInfo.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 px-5 py-3 min-h-[44px] rounded-xl bg-surface hover:bg-surface-hover border border-border hover:border-primary text-foreground-secondary hover:text-foreground font-medium transition-all flex items-center justify-center gap-2"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Open in New Tab
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

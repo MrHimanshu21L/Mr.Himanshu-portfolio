@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  m,
-  useMotionTemplate,
-  useMotionValue,
-  useSpring,
-} from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 interface TiltCard3DProps {
   children: ReactNode;
@@ -19,82 +13,59 @@ export function TiltCard3D({
   className = "",
   maxTilt = 5,
 }: TiltCard3DProps) {
-  const [canTilt, setCanTilt] = useState(false);
-
-  const rotateX = useMotionValue(0);
-  const rotateY = useMotionValue(0);
-  const glareX = useMotionValue(50);
-  const glareY = useMotionValue(50);
-  const glareOpacity = useMotionValue(0);
-
-  const smoothRotateX = useSpring(rotateX, { stiffness: 180, damping: 22 });
-  const smoothRotateY = useSpring(rotateY, { stiffness: 180, damping: 22 });
-  const smoothGlareX = useSpring(glareX, { stiffness: 200, damping: 26 });
-  const smoothGlareY = useSpring(glareY, { stiffness: 200, damping: 26 });
-  const smoothGlareOpacity = useSpring(glareOpacity, {
-    stiffness: 180,
-    damping: 24,
-  });
-
-  const glareBackground = useMotionTemplate`radial-gradient(380px circle at ${smoothGlareX}% ${smoothGlareY}%, rgba(2, 132, 199, 0.12), transparent 62%)`;
-
-  useEffect(() => {
-    const finePointer = window.matchMedia(
-      "(hover: hover) and (pointer: fine)"
-    ).matches;
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    setCanTilt(finePointer && !reducedMotion);
-  }, []);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!canTilt) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
+    if (event.pointerType !== "mouse") return;
+    const node = cardRef.current;
+    if (!node) return;
 
-    rotateX.set((0.5 - py) * 2 * maxTilt);
-    rotateY.set((px - 0.5) * 2 * maxTilt);
-    glareX.set(px * 100);
-    glareY.set(py * 100);
-    glareOpacity.set(1);
+    const clientX = event.clientX;
+    const clientY = event.clientY;
+    if (frameRef.current !== null) return;
+
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = null;
+      const rect = node.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const px = (clientX - rect.left) / rect.width;
+      const py = (clientY - rect.top) / rect.height;
+      const rx = ((0.5 - py) * 2 * maxTilt).toFixed(2);
+      const ry = ((px - 0.5) * 2 * maxTilt).toFixed(2);
+
+      node.style.setProperty("--rx", `${rx}deg`);
+      node.style.setProperty("--ry", `${ry}deg`);
+      node.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+      node.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
+      node.style.setProperty("--go", "1");
+    });
   };
 
   const handlePointerLeave = () => {
-    rotateX.set(0);
-    rotateY.set(0);
-    glareOpacity.set(0);
+    if (frameRef.current !== null) {
+      window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    const node = cardRef.current;
+    if (!node) return;
+    node.style.setProperty("--rx", "0deg");
+    node.style.setProperty("--ry", "0deg");
+    node.style.setProperty("--go", "0");
   };
 
   return (
     <div style={{ perspective: "1000px" }} className="h-full">
-      <m.div
+      <div
+        ref={cardRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        style={
-          canTilt
-            ? {
-                rotateX: smoothRotateX,
-                rotateY: smoothRotateY,
-                transformStyle: "preserve-3d",
-              }
-            : undefined
-        }
-        className={`relative h-full ${canTilt ? "will-change-transform" : ""} ${className}`}
+        className={`tilt-card relative h-full ${className}`}
       >
         {children}
-        {canTilt && (
-          <m.div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-[inherit]"
-            style={{
-              background: glareBackground,
-              opacity: smoothGlareOpacity,
-            }}
-          />
-        )}
-      </m.div>
+        <div aria-hidden="true" className="tilt-glare pointer-events-none absolute inset-0 rounded-[inherit]" />
+      </div>
     </div>
   );
 }

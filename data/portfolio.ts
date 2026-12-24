@@ -32,10 +32,12 @@ export interface Internship {
   mode: string;
   badge: string;
   credentialId: string;
+  offerLetterId?: string;
   accreditation: string;
   certificateUrl: string;
   offerLetterUrl: string;
   verifyUrl?: string;
+  offerVerifyUrl?: string;
   skills: string[];
   highlights: string[];
 }
@@ -198,6 +200,7 @@ export const internships: Internship[] = [
     mode: "Online / Remote",
     badge: "93% Marks • 94% Attendance",
     credentialId: "EZ/2026/291",
+    offerLetterId: "EZY/2026/IOL/1191",
     accreditation: "AICTE Approved • ISO 9001:2015",
     certificateUrl: "/certificates/internships/ezyintern-certificate.pdf",
     offerLetterUrl: "/certificates/internships/ezyintern-offer-letter.pdf",
@@ -222,9 +225,11 @@ export const internships: Internship[] = [
     mode: "Online",
     badge: "Grade A++ (85%+)",
     credentialId: "2K26-ENTR-72481",
+    offerLetterId: "ENR-001310",
     accreditation: "AICTE • National Internship Portal • MSME",
     certificateUrl: "/certificates/internships/edulogy-certificate.pdf",
     offerLetterUrl: "/certificates/internships/edulogy-offer-letter.pdf",
+    verifyUrl: "https://edulogyinstitute.com/verify",
     skills: ["C Programming", "Pointers", "Memory Optimization", "Modular Design"],
     highlights: [
       "Completed 6-week Summer Entrepreneurship-II Program focusing on advanced C programming, pointers, and memory optimization.",
@@ -242,6 +247,7 @@ export const internships: Internship[] = [
     accreditation: "ISO 9001:2015 • AICTE • MSME",
     certificateUrl: "/certificates/internships/aagaaz-certificate.pdf",
     offerLetterUrl: "/certificates/internships/aagaaz-offer-letter.pdf",
+    verifyUrl: "https://atcpl.aagaazpatna.com/verifyCertificate.html",
     skills: ["Python", "OOP", "Automation Scripts", "Computational Workflows"],
     highlights: [
       "Underwent 4-week offline industrial training covering core Python, modular OOP architecture, automation scripts, and computational workflows.",

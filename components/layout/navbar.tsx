@@ -1,21 +1,20 @@
 "use client";
 
-import { useState, useEffect, type MouseEvent } from "react";
-import { m, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useRef, type MouseEvent } from "react";
 import { ArrowUp, Menu, Moon, Sparkles, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { navLinks, personalInfo } from "@/data/portfolio";
 import { cn } from "@/lib/utils";
 
-const sectionIds = navLinks.map((link) => link.href.replace("#", "")).reverse();
+const sectionIds = navLinks.map((link) => link.href.replace("#", ""));
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showTopButton, setShowTopButton] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState("");
   const [mounted, setMounted] = useState(false);
+  const progressRef = useRef<HTMLDivElement>(null);
 
   const { resolvedTheme, setTheme } = useTheme();
   const isNightMode = mounted && resolvedTheme === "dark";
@@ -23,32 +22,33 @@ export function Navbar() {
   useEffect(() => {
     setMounted(true);
     let rafId: number | null = null;
-    let lastProgress = -1;
+    let lastScrolled = false;
+    let lastShowTop = false;
 
     const updateScrollState = () => {
       rafId = null;
       const y = window.scrollY;
-      setScrolled(y > 50);
-      setShowTopButton(y > 400);
+      const nextScrolled = y > 50;
+      const nextShowTop = y > 400;
 
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const nextProgress =
-        maxScroll > 0 ? Math.min(100, Math.round((y / maxScroll) * 200) / 2) : 0;
-      if (nextProgress !== lastProgress) {
-        lastProgress = nextProgress;
-        setScrollProgress(nextProgress);
+      if (nextScrolled !== lastScrolled) {
+        lastScrolled = nextScrolled;
+        setScrolled(nextScrolled);
+      }
+      if (nextShowTop !== lastShowTop) {
+        lastShowTop = nextShowTop;
+        setShowTopButton(nextShowTop);
+      }
+      if (y < 200) {
+        setActiveSection("");
       }
 
-      for (const section of sectionIds) {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          if (rect.top <= 150) {
-            setActiveSection(section);
-            break;
-          }
-        }
+      // Direct GPU transform update — zero React re-renders during scroll
+      if (progressRef.current) {
+        const maxScroll =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+        progressRef.current.style.transform = `scaleX(${ratio})`;
       }
     };
 
@@ -57,6 +57,29 @@ export function Navbar() {
         rafId = window.requestAnimationFrame(updateScrollState);
       }
     };
+
+    // IntersectionObserver avoids calling getBoundingClientRect on every scroll frame
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries
+                .filter((entry) => entry.isIntersecting)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+              if (visible[0]?.target.id && window.scrollY >= 200) {
+                setActiveSection(visible[0].target.id);
+              }
+            },
+            { rootMargin: "-20% 0px -65% 0px", threshold: 0 }
+          )
+        : null;
+
+    if (observer) {
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      }
+    }
 
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
@@ -76,6 +99,7 @@ export function Navbar() {
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("keydown", handleKeyDown);
@@ -93,21 +117,19 @@ export function Navbar() {
     event.preventDefault();
     const targetId = href.replace("#", "");
     setIsOpen(false);
-    setActiveSection(targetId);
+    setActiveSection(targetId === "home" ? "" : targetId);
 
-    window.setTimeout(() => {
-      const element = document.getElementById(targetId);
-      if (element) {
-        const headerOffset = 72;
-        const targetTop =
-          element.getBoundingClientRect().top + window.scrollY - headerOffset;
-        window.scrollTo({
-          top: Math.max(0, targetTop),
-          behavior: "smooth",
-        });
-        window.history.replaceState(null, "", href);
-      }
-    }, 80);
+    const element = document.getElementById(targetId);
+    if (element) {
+      const headerOffset = 72;
+      const targetTop =
+        element.getBoundingClientRect().top + window.scrollY - headerOffset;
+      window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: "smooth",
+      });
+      window.history.replaceState(null, "", href);
+    }
   };
 
   return (
@@ -138,7 +160,7 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                    "px-3 xl:px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap",
                     activeSection === link.href.replace("#", "")
                       ? "text-primary bg-primary/10"
                       : "text-foreground-secondary hover:text-foreground hover:bg-surface-hover"
@@ -214,63 +236,56 @@ export function Navbar() {
           </div>
         </nav>
 
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {isOpen && (
-            <m.div
-              id="mobile-nav-menu"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.18 }}
-              className="lg:hidden bg-background/95 backdrop-blur-xl border-b border-border overflow-hidden"
-            >
-              <div className="container mx-auto px-4 py-3 max-h-[calc(100dvh-4rem)] overflow-y-auto flex flex-col gap-1.5">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={(event) => handleMobileNavClick(event, link.href)}
-                    className={cn(
-                      "px-4 py-3 min-h-[44px] flex items-center rounded-lg text-sm font-medium transition-all",
-                      activeSection === link.href.replace("#", "")
-                        ? "text-primary bg-primary/10"
-                        : "text-foreground-secondary hover:text-foreground hover:bg-surface-hover"
-                    )}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
-            </m.div>
-          )}
-        </AnimatePresence>
-
-        {/* Scroll Progress Bar */}
+        {/* Mobile Menu (CSS accordion transition) */}
         <div
+          id="mobile-nav-menu"
+          className="lg:hidden accordion-content bg-background/95 backdrop-blur-xl"
+          data-open={isOpen}
+        >
+          <div className="accordion-inner border-b border-border/0 data-[open=true]:border-border" data-open={isOpen}>
+            <div className="container mx-auto px-4 py-3 max-h-[calc(100dvh-4rem)] overflow-y-auto flex flex-col gap-1.5">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(event) => handleMobileNavClick(event, link.href)}
+                  className={cn(
+                    "px-4 py-3 min-h-[44px] flex items-center rounded-lg text-sm font-medium transition-all",
+                    activeSection === link.href.replace("#", "")
+                      ? "text-primary bg-primary/10"
+                      : "text-foreground-secondary hover:text-foreground hover:bg-surface-hover"
+                  )}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Scroll Progress Bar (GPU scaleX, zero React re-renders) */}
+        <div
+          ref={progressRef}
           aria-hidden="true"
-          className="h-[2px] bg-gradient-to-r from-primary via-secondary to-accent transition-[width] duration-150 ease-out"
-          style={{ width: `${scrollProgress}%` }}
+          className="h-[2px] w-full origin-left bg-gradient-to-r from-primary via-secondary to-accent"
+          style={{ transform: "scaleX(0)" }}
         />
       </header>
 
       {/* Back to Top Button */}
-      <AnimatePresence>
-        {showTopButton && (
-          <m.button
-            type="button"
-            initial={{ opacity: 0, scale: 0.85, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: 12 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            aria-label="Back to top"
-            className="fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full glass-card border border-primary/40 text-foreground hover:text-primary hover:border-primary shadow-[0_12px_28px_-10px_rgba(15,23,42,0.22)] flex items-center justify-center transition-colors"
-          >
-            <ArrowUp className="w-5 h-5" />
-          </m.button>
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Back to top"
+        className={cn(
+          "fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full glass-card border border-primary/40 text-foreground hover:text-primary hover:border-primary shadow-[0_12px_28px_-10px_rgba(15,23,42,0.22)] flex items-center justify-center transition-all duration-200",
+          showTopButton
+            ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+            : "opacity-0 translate-y-3 scale-90 pointer-events-none"
         )}
-      </AnimatePresence>
+      >
+        <ArrowUp className="w-5 h-5" />
+      </button>
     </>
   );
 }

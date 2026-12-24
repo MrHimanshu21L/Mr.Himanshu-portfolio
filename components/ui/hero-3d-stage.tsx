@@ -1,8 +1,7 @@
 "use client";
 
-import { m, useMotionValue, useSpring } from "framer-motion";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useRef } from "react";
 
 interface Hero3DStageProps {
   imageSrc: string;
@@ -10,35 +9,39 @@ interface Hero3DStageProps {
 }
 
 export function Hero3DStage({ imageSrc, imageAlt }: Hero3DStageProps) {
-  const [canTilt, setCanTilt] = useState(false);
-
-  const tiltX = useMotionValue(0);
-  const tiltY = useMotionValue(0);
-  const smoothTiltX = useSpring(tiltX, { stiffness: 120, damping: 18 });
-  const smoothTiltY = useSpring(tiltY, { stiffness: 120, damping: 18 });
-
-  useEffect(() => {
-    const finePointer = window.matchMedia(
-      "(hover: hover) and (pointer: fine)"
-    ).matches;
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    setCanTilt(finePointer && !reducedMotion);
-  }, []);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!canTilt) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width - 0.5;
-    const py = (event.clientY - rect.top) / rect.height - 0.5;
-    tiltX.set(-py * 16);
-    tiltY.set(px * 18);
+    if (event.pointerType !== "mouse") return;
+    const node = stageRef.current;
+    if (!node) return;
+
+    const clientX = event.clientX;
+    const clientY = event.clientY;
+    if (frameRef.current !== null) return;
+
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = null;
+      const rect = node.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const px = (clientX - rect.left) / rect.width - 0.5;
+      const py = (clientY - rect.top) / rect.height - 0.5;
+      node.style.setProperty("--hx", `${(-py * 16).toFixed(2)}deg`);
+      node.style.setProperty("--hy", `${(px * 18).toFixed(2)}deg`);
+    });
   };
 
   const handlePointerLeave = () => {
-    tiltX.set(0);
-    tiltY.set(0);
+    if (frameRef.current !== null) {
+      window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    const node = stageRef.current;
+    if (!node) return;
+    node.style.setProperty("--hx", "0deg");
+    node.style.setProperty("--hy", "0deg");
   };
 
   return (
@@ -58,20 +61,10 @@ export function Hero3DStage({ imageSrc, imageAlt }: Hero3DStageProps) {
         }}
       />
 
-      {/* Interactive 3D Stage */}
-      <m.div
-        style={
-          canTilt
-            ? {
-                rotateX: smoothTiltX,
-                rotateY: smoothTiltY,
-                transformStyle: "preserve-3d",
-              }
-            : { transformStyle: "preserve-3d" }
-        }
-        className={`relative w-80 h-80 xl:w-[390px] xl:h-[390px] flex items-center justify-center preserve-3d ${
-          canTilt ? "will-change-transform" : ""
-        }`}
+      {/* Interactive 3D Stage (pure GPU CSS transform, zero Framer Motion springs) */}
+      <div
+        ref={stageRef}
+        className="hero-3d-tilt relative w-80 h-80 xl:w-[390px] xl:h-[390px] flex items-center justify-center preserve-3d"
       >
         {/* 3D Orbital Ring A (Royal Cobalt) */}
         <div
@@ -139,7 +132,7 @@ export function Hero3DStage({ imageSrc, imageAlt }: Hero3DStageProps) {
           </div>
         </div>
 
-        {/* Portrait Disk lifted forward in 3D space */}
+        {/* Portrait Disk lifted forward in 3D space (shares exact sizes with mobile avatar for 1 fetch) */}
         <div
           style={{ transform: "translateZ(34px)" }}
           className="relative z-20 w-72 h-72 xl:w-[356px] xl:h-[356px] rounded-full shadow-[0_28px_58px_-22px_rgba(15,23,42,0.34)]"
@@ -154,7 +147,7 @@ export function Hero3DStage({ imageSrc, imageAlt }: Hero3DStageProps) {
               alt={imageAlt}
               fill
               quality={85}
-              sizes="(max-width: 1279px) 288px, 356px"
+              sizes="(max-width: 1023px) 112px, 356px"
               className="object-cover object-center"
               priority
               fetchPriority="high"
@@ -192,7 +185,7 @@ export function Hero3DStage({ imageSrc, imageAlt }: Hero3DStageProps) {
         >
           ⚡ Deep Learning
         </div>
-      </m.div>
+      </div>
     </div>
   );
 }
